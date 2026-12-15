@@ -1,6 +1,6 @@
-import { modes } from './physics.js'
-import { piano } from './piano.js'
-import { draw, light, reset, resize, scatter } from './plate.js'
+import { modes } from './physics.js?v=20f9ffc'
+import { piano } from './piano.js?v=20f9ffc'
+import { draw, light, reset, resize, scatter } from './plate.js?v=20f9ffc'
 const $ = (id) => document.getElementById(id)
 const icons = {
   stop: 'M5 5h14v14H5z',

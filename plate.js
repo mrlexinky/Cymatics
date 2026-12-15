@@ -1,4 +1,4 @@
-import { G, center, pixels, solve } from './physics.js'
+import { G, center, pixels, solve } from './physics.js?v=20f9ffc'
 import * as T from './vendor/three.module.min.js'
 const stage = document.querySelector('#stage')
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true })
