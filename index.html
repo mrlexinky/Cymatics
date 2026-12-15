@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#191936" />
+  <title>Sonora</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <main
+      id="stage"
+      aria-label="Drag to turn the plate. Pinch or scroll to zoom."
+    ></main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 34" id="logo" aria-hidden="true"></svg>Sonora
+      </div>
+      <nav>
+        <button id="sound" title="Unmute" data-icon="mute"></button>
+        <button id="tune" title="Settings" data-icon="settings"></button>
+        <button id="full" title="Full screen" data-icon="expand"></button>
+      </nav>
+    </header>
+    <section id="settings" hidden>
+      <label
+        >Background<select id="sky">
+          <option>Dusk</option>
+          <option>Midnight</option>
+          <option>Dawn</option>
+        </select></label
+      >
+      <label
+        >Sand<input id="amount" type="range" min="15" max="100" value="85"
+      /></label>
+      <label
+        >Vibration<input id="force" type="range" min="10" max="200" value="100"
+      /></label>
+      <label>Auto orbit<input type="checkbox" id="orbit" /></label>
+      <button id="play">Pause</button>
+      <button id="scatter">Scatter sand</button>
+      <button id="reset">Reset view</button>
+    </section>
+    <footer>
+      <div class="tools">
+        <button id="source" aria-expanded="false" title="Choose audio source">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 10v4m4-7v10m4-14v18m4-15v12m4-10v8m4-6v4" /></svg
+          ><span id="name">Audio</span><span data-icon="up"></span>
+        </button>
+        <div class="freq">
+          <button id="lower" title="Down 1 Hz">−</button>
+          <button id="reading" title="Tune frequency" aria-expanded="false">
+            432 Hz
+          </button>
+          <button id="higher" title="Up 1 Hz">+</button>
+        </div>
+        <div class="octave">
+          <button id="down" title="Lower octave">−</button>
+          <span id="oct">Oct 3</span>
+          <button id="up" title="Higher octave">+</button>
+        </div>
+      </div>
+      <div id="keyboard" role="group" aria-label="Piano"></div>
+      <section id="tuner" hidden>
+        <label
+          >Frequency
+          <input
+            id="number"
+            type="number"
+            min="30"
+            max="4200"
+            value="432"
+            step=".01"
+            inputmode="decimal"
+        /></label>
+        <input
+          aria-label="Frequency"
+          type="range"
+          id="hz"
+          min="30"
+          max="4200"
+          step=".01"
+          value="432"
+        />
+        <button id="tone">Play tone</button>
+      </section>
+      <section id="sources" hidden>
+        <button data-mode="desktop" data-icon="screen">System audio</button>
+        <button data-mode="mic" data-icon="mic">Microphone</button>
+        <button data-mode="file" data-icon="file">Audio file</button>
+        <button data-mode="demo" data-icon="music">Ambient tone</button>
+        <small id="help"
+          >Choose Entire Screen and turn on system audio in the browser
+          picker.</small
+        >
+      </section>
+    </footer>
+    <input type="file" accept="audio/*,video/*" hidden id="file" />
+    <div role="status" hidden id="toast"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
