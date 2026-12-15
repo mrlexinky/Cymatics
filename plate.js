@@ -1,3 +1,4 @@
+import { G, center, pixels, solve } from './physics.js'
 import * as T from './vendor/three.module.min.js'
 const stage = document.querySelector('#stage')
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true })
@@ -190,22 +191,11 @@ function points(array) {
   obj.frustumCulled = false
   return obj
 }
-// Interfering radial and angular modes sampled on a grid. Grains follow
-// the negative gradient of vibration energy, with stronger kicks at antinodes.
-const N = mobile ? 56000 : 110000,
-  G = 210,
-  field = new Float32Array(G * G),
-  rad = field.slice(),
-  theta = field.slice()
+const N = mobile ? 56000 : 110000
+const field = new Float32Array(G * G)
 const xyz = new Float32Array(N * 3),
   sand = points(xyz)
 disc.add(sand)
-for (let i = 0; i < field.length; i++) {
-  const x = ((i % G) - 105) / 102,
-    z = (Math.floor(i / G) - 105) / 102
-  rad[i] = Math.hypot(x, z)
-  theta[i] = Math.atan2(z, x)
-}
 export function scatter() {
   for (let i = 0; i < xyz.length; i += 3) {
     const r = Math.sqrt(Math.random()) * 0.994,
@@ -214,44 +204,21 @@ export function scatter() {
     xyz[i + 2] = r * Math.sin(a)
   }
 }
-let lastChord = 0,
-  lastHz = 0,
-  lastDrift = -10
-function modes(hz, drift, chord = 0) {
-  if (
-    lastChord === chord &&
-    Math.abs(lastHz - hz) < 1 &&
-    Math.abs(lastDrift - drift) < 0.015
-  )
-    return
-  lastChord = chord
-  lastHz = hz
-  lastDrift = drift
-  const root = Math.sqrt(hz)
-  const m = Math.round(3 + root * 0.24),
-    k = 5.3 + root * 0.56
-  for (let i = 0; i < field.length; i++) {
-    const r = rad[i],
-      a = theta[i] * m
-    const f =
-      Math.cos(k * r + drift * 0.58) +
-      Math.min(1, r * 5) *
-        (0.89 * Math.cos(a) +
-          0.21 * Math.cos(2 * a) * Math.cos(r * 9 + drift)) +
-      0.16 * Math.cos(r * 27 - drift)
-    field[i] = chord
-      ? f +
-        0.47 *
-          Math.cos(r * (7 + Math.sqrt(chord) * 0.6)) *
-          Math.cos(theta[i] * 5)
-      : f
-  }
+let previous = '',
+  gain = 1
+function updateField(tones) {
+  const key = tones.join(',')
+  if (previous === key) return
+  previous = key
+  const { rms } = solve(tones, field)
+  gain = Math.min(1.25, Math.sqrt(rms / 22))
 }
 function step(count, speed, kick) {
   for (let i = 0; i < count * 3; i += 3) {
     let x = xyz[i],
       z = xyz[i + 2]
-    const j = Math.floor(105.5 + 102 * x) + G * Math.floor(105.5 + 102 * z)
+    const j =
+      Math.round(center + pixels * x) + G * Math.round(center + pixels * z)
     const f = field[j],
       dx = field[j + 1] - field[j - 1],
       dz = field[j + G] - field[j - G]
@@ -273,11 +240,11 @@ function step(count, speed, kick) {
   }
 }
 scatter()
-modes(432, 0)
+updateField([432])
 for (let i = 0; i < 68; i++) step(N, 1, 0)
 resize()
 let acc = 0
-export function draw(dt, hz, drift, energy, amount, orbit, chord, attack) {
+export function draw(dt, tones, energy, amount, orbit, attack) {
   uniforms.pulse.value = attack
   disc.position.y = attack * 0.009
   if (orbit) yaw += dt * 0.065
@@ -288,10 +255,10 @@ export function draw(dt, hz, drift, energy, amount, orbit, chord, attack) {
   sand.geometry.setDrawRange(0, count)
   acc += dt
   if (acc >= 1 / 48 && energy > 0.001) {
-    modes(hz, drift, chord)
+    updateField(tones)
     step(
       count,
-      Math.min(1.8, energy * Math.sqrt(acc * 50)),
+      Math.min(1.8, energy * gain * Math.sqrt(Math.min(acc, 0.05) * 50)),
       Math.max(0, energy - 1) * 0.012,
     )
     acc = 0

@@ -1,3 +1,4 @@
+import { modes } from './physics.js'
 import { piano } from './piano.js'
 import { draw, light, reset, resize, scatter } from './plate.js'
 const $ = (id) => document.getElementById(id)
@@ -270,7 +271,7 @@ async function select(key, file, quiet = true) {
       )
     }
     stopKeys()
-    chord = 0
+    chord = []
     if (mode === 'demo') demoHz = +$('hz').value
     cleanup()
     hold = 0
@@ -331,13 +332,12 @@ document
   )
 sync()
 let prev = performance.now(),
-  time = 0,
   hz = 432,
   energy = 1,
   peak = 432,
   hold = 0
 let attack = 0,
-  chord = 0
+  chord = []
 const notes = new Map()
 function setFrequency(f) {
   $('hz').value = f
@@ -357,7 +357,7 @@ function manual() {
 function tune(value) {
   stopKeys()
   manual()
-  chord = 0
+  chord = []
   attack = 0.55
   setFrequency(value)
   if (!muted && !voices.length) {
@@ -366,6 +366,13 @@ function tune(value) {
   }
   sync()
 }
+const resonances = modes
+  .filter((m) => m.hz <= 4200)
+  .map((m) => +m.hz.toFixed(2))
+$('prevMode').onclick = () =>
+  tune(resonances.findLast((f) => f < hz) ?? resonances[0])
+$('nextMode').onclick = () =>
+  tune(resonances.find((f) => f > hz) ?? resonances.at(-1))
 $('reading').onclick = () => {
   menu('tuner')
   $('number').value = +$('hz').value
@@ -392,11 +399,7 @@ function retune() {
   const held = [...notes.values()]
   if (!held.length) return
   setFrequency(held.at(-1).freq)
-  chord =
-    held.length > 1
-      ? held.slice(0, -1).reduce((sum, n) => sum + n.freq, 0) /
-        (held.length - 1)
-      : 0
+  chord = [...new Set(held.map((n) => n.freq))].sort((a, b) => a - b)
 }
 const stopKeys = piano({
   start(id, freq) {
@@ -450,12 +453,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - prev) / 1000)
   prev = now
   if (playing) {
-    time += dt
     attack *= Math.exp(-dt * 4)
     if (mode === 'demo') {
       hz = +$('hz').value
       peak = hz
-      energy = 0.78 + 0.12 * Math.sin(time * 1.6) + attack * 1.13
+      energy = 0.85 + attack * 1.13
       for (const v of voices)
         if (v.target !== hz) {
           v.target = hz
@@ -497,19 +499,17 @@ function frame(now) {
         peak = Math.round(unit * (index + shift))
         hold = 0.26
       }
-      hz += (Math.min(4200, peak) - hz) * dt * 3
+      hz = Math.min(4200, peak)
       $('hz').value = hz
     }
     $('reading').textContent = energy > 0.05 ? Math.round(peak) + ' Hz' : '— Hz'
   }
   draw(
     playing ? dt : 0,
-    hz,
-    Math.sin(time * 0.38),
+    chord.length ? chord : [hz],
     playing ? (energy * $('force').value) / 100 : 0,
     +$('amount').value,
     $('orbit').checked,
-    chord,
     attack,
   )
 }
